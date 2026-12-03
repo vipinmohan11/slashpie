@@ -1,1 +1,1 @@
-{ "name": "slashpie", "description": "slashpie: your Claude Code skills in a band above the prompt", "owner": { "name": "slashpie" }, "plugins": [{ "name": "slashpie", "source": "./" }] }
+{ "name": "slashpie", "description": "slashpie: your Claude Code skills in a band above the prompt", "owner": { "name": "vipinmohan11" }, "plugins": [{ "name": "slashpie", "source": "./" }] }
