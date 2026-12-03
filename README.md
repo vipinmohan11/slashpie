@@ -2,10 +2,16 @@
 
 Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter.
 
+![Closed: the skills run this session, above the prompt](docs/closed.png)
+
+![Open, detailed: times used, Try, a description and a dot for each skill](docs/detailed.png)
+
+![Open, compact: names only, in columns](docs/compact.png)
+
 - **Closed**, the band is one line: the skills you ran this session, each with an orange dot.
 - **Open**, a category menu on the left shows how many skills each category holds. On the right is the selected category, in one of two views:
-  - **Details:** each skill's name, times used, a **Try** button, a description of up to 80 characters, and a dot if it ran this session. **Try** fills in the command with a ready example prompt.
-  - **Names only:** just the skill names, in two columns.
+  - **Detailed:** each skill's name, times used, a **Try** button, a description of up to 80 characters, and a dot if it ran this session. **Try** fills in the command with a ready example prompt.
+  - **Compact:** just the skill names, in two to four columns by the room available.
 - In each category your three most used skills come first, then the rest from A to Z.
 - It works in the terminal and the desktop app, and sits alongside other mods' bands.
 

@@ -5,20 +5,25 @@ import type { ElementTable, RenderChildren } from 'claude-code'
 import type { Shelf } from './shelf'
 import type { View } from '../types'
 
-// Cells of the two-column category menu.
-const MENU = 30
-// Menu names too wide for their column.
+// Menu names with a better short form; any other longer than 10 characters is cut to 8 and "..".
 const SHORT: Record<string, string> = { 'Tokens & style': 'Tokens' }
+const label = (category: string) => {
+  const name = SHORT[category] ?? category
+  return name.length > 10 ? `${name.slice(0, 8)}..` : name
+}
+// Cells of a menu column besides its longest name: the count and the space around it.
+const BESIDE = 4
+// Narrowest name column of the compact view, in cells.
+const NAMES_COLUMN = 28
 // Space between the detail columns, and the menu panel's tint.
 const GAP = 'sm'
 const TINT = '#8A85801C'
 // Height of every menu row and detail cell, so separate columns stay in line.
 const ROW = 1
-// A desktop button's inset before its label, in cells. The selected category is plain text and
-// takes it too, so it doesn't move when picked (checked by eye: 1 moved left, 1.25 right).
-const INSET = 1.125
 // Widest skill name in the details, in cells; a longer one is cut short.
 const NAME = 24
+const HELP =
+  'Click a skill to put its command at your cursor. Try adds an example. ● means it ran this session. Add your own categories in slashpie.json; /slashpie-describe writes the descriptions.'
 const HAIRLINE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="1" preserveAspectRatio="none"><rect width="4000" height="1" fill="#8A8580" fill-opacity="0.35"/></svg>'
 
@@ -26,13 +31,17 @@ type Actions = {
   fill: (name: string, after?: string) => unknown
   show: (view: View) => unknown
   pick: (category: string) => unknown
+  help: () => unknown
 }
 
-export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions) {
+// Where it is drawn (on the desktop app, under another mod's band, how many cells wide) and
+// whether help is showing.
+type Place = { isDesktop: boolean; isUnder: boolean; isHelp: boolean; columns: number }
+
+export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, { isDesktop, isUnder, isHelp, columns }: Place) {
   const { Box, Text, Button } = ui
   const { title, uses, isActive } = shelf
   const isOpen = view !== 'closed'
-  const isDesktop = 'Svg' in ui
 
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text)
   const skillButton = (name: string, key: string, dotted: boolean, max = Infinity) => (
@@ -65,7 +74,10 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions) {
       <Box flexGrow={1} />
       {isOpen && (
         <Box flexDirection="row" alignItems="center" columnGap="sm">
-          <Button key="size" plain dimColor label={view === 'full' ? 'Names only' : 'Details'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
+          <Button key="size" plain label={view === 'full' ? 'Compact' : 'Detailed'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
+          <Button key="help" plain dimColor label="Help" onPress={() => act.help()}>
+            ?
+          </Button>
           <Button key="close" role="dismiss" plain dimColor label="Close" onPress={() => act.show('closed')}>
             ✕
           </Button>
@@ -74,47 +86,63 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions) {
     </Box>
   )
 
-  // The terminal has no Svg and goes without the rule.
-  const rule = isDesktop && <ui.Svg alt="divider" height={1} source={HAIRLINE} />
+  // The terminal goes without the rule.
+  const rule = isDesktop && 'Svg' in ui && <ui.Svg alt="divider" height={1} source={HAIRLINE} />
 
-  // The selected category is bold text in Claude's orange, which reads on light and dark themes;
-  // a desktop button ignores colour inside it, so the others are dim buttons.
-  const menu = (
-    <Box flexDirection="column" width={MENU} flexShrink={0} paddingY="xs" backgroundColor={TINT}>
-      <Box flexDirection="row" flexWrap="wrap">
-        {shelf.categories.map(([category, list]) => {
-          const isCurrent = category === shelf.current
-          const name = SHORT[category] ?? category
-          return (
-            <Box key={`menu-${category}`} flexDirection="row" alignItems="center" width="50%" height={ROW} paddingX="xs">
-              {isCurrent ? (
-                <Box paddingLeft={isDesktop ? INSET : 0}>
-                  <Text bold color="claude">
-                    {name}
-                  </Text>
-                </Box>
-              ) : (
-                <Button key={`cat-${category}`} label={category} plain dimColor onPress={() => act.pick(category)}>
-                  {name}
-                </Button>
-              )}
-              <Box flexGrow={1} />
-              <Box width={3} flexShrink={0} justifyContent="flex-end">
-                <Text size="caption" tabular {...(isCurrent ? { color: 'claude' } : { dimColor: true })}>
-                  {list.length}
-                </Text>
-              </Box>
+  // The selected category is bold text in Claude's orange, which reads on light and dark themes.
+  // The desktop draws the menu itself (menu.tsx), as text that brightens under the pointer with
+  // no button box; the terminal's are dim buttons.
+  const entries = shelf.categories.map(([category, list]) => ({ category, name: label(category), count: list.length }))
+  // Two menu columns, only as wide as the longest name needs.
+  const menuWidth = 2 * (Math.max(0, ...entries.map(entry => entry.name.length)) + BESIDE)
+  const buttonMenu = (
+    <Box flexDirection="row" flexWrap="wrap">
+      {entries.map(({ category, name, count }) => {
+        const isCurrent = category === shelf.current
+        return (
+          <Box key={`menu-${category}`} flexDirection="row" alignItems="center" width="50%" height={ROW} paddingX="xs">
+            {isCurrent ? (
+              <Text bold color="claude">
+                {name}
+              </Text>
+            ) : (
+              <Button key={`cat-${category}`} label={category} plain dimColor onPress={() => act.pick(category)}>
+                {name}
+              </Button>
+            )}
+            <Box flexGrow={1} />
+            <Box width={3} flexShrink={0} justifyContent="flex-end">
+              <Text size="caption" tabular {...(isCurrent ? { color: 'claude' } : { dimColor: true })}>
+                {count}
+              </Text>
             </Box>
-          )
-        })}
-      </Box>
+          </Box>
+        )
+      })}
+    </Box>
+  )
+  const menu = (
+    <Box flexDirection="column" width={menuWidth} flexShrink={0} paddingY="xs" backgroundColor={TINT}>
+      {isDesktop && 'Client' in ui ? (
+        <ui.Client
+          key="menu"
+          module="./menu.tsx"
+          width="100%"
+          height={Math.ceil(entries.length / 2) * ROW}
+          props={{ entries, current: shelf.current ?? '' }}
+        />
+      ) : (
+        buttonMenu
+      )}
     </Box>
   )
 
+  // More name columns on a wide screen: two to four, by the room beside the menu.
+  const perRow = Math.min(4, Math.max(2, Math.floor((columns - menuWidth) / NAMES_COLUMN)))
   const names = (
     <Box flexDirection="row" flexWrap="wrap" rowGap="xs">
       {shelf.rows.map(s => (
-        <Box key={`cell-${s.name}`} flexDirection="row" alignItems="center" width="50%">
+        <Box key={`cell-${s.name}`} flexDirection="row" alignItems="center" width={`${Math.floor(100 / perRow)}%`}>
           {skillButton(s.name, `skill-${s.name}`, true)}
           {times(s.name)}
         </Box>
@@ -181,13 +209,17 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions) {
     </Box>
   )
 
-  // No frame of its own: a hairline above parts it from any band over it, as the one under the
-  // header parts the header from the list. A band taller than its room scrolls as a whole.
+  // No frame of its own: a hairline above parts it from another band over it, and none shows
+  // when it is the top band. A band taller than its room scrolls as a whole.
   return (
     <Box flexDirection="column" rowGap="xs">
-      {rule}
+      {isUnder && rule}
       {header}
-      {isOpen && rule}
+      {isOpen && isHelp && (
+        <Text size="caption" dimColor>
+          {HELP}
+        </Text>
+      )}
       {isOpen && shelf.skills.length === 0 && <Text dimColor>No skills yet. Send a message to load them.</Text>}
       {isOpen && shelf.skills.length > 0 && (
         <Box flexDirection="row" alignItems="stretch" columnGap="md">

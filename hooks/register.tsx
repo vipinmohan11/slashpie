@@ -16,6 +16,8 @@ const view = atom({ plugin: 'slashpie', key: 'view' } as const, 'closed' as View
 // The category on show.
 const cat = atom({ plugin: 'slashpie', key: 'cat' } as const, '')
 const extras = atom({ plugin: 'slashpie', key: 'extras' } as const, NO_EXTRAS)
+// Whether the help text is showing.
+const help = atom({ plugin: 'slashpie', key: 'help' } as const, false)
 
 const isView = (v: unknown): v is View => v === 'closed' || v === 'list' || v === 'full'
 
@@ -142,6 +144,9 @@ async function pick($: EngineInterface, category: string) {
 }
 
 export const register: Register = on => {
+  // Whether another mod's band sits above this one.
+  let isUnder = false
+
   on('session.start', async ($, e, next) => {
     const result = await next(e)
     const savedView = await $.store.get('view')
@@ -196,7 +201,27 @@ export const register: Register = on => {
       fill: (name, example) => fill($, name, example),
       show: wanted => show($, wanted),
       pick: category => pick($, category),
-    })
+      help: () => update($, help, shown => !shown),
+    }, { isDesktop: e.surface === 'desktop', isUnder, isHelp: await read($, help), columns: e.props.bodyColumns })
     return below ? <ui.Box flexDirection="column">{drawn}{below}</ui.Box> : drawn
+  }).catch(($, e, next) => next(e))
+
+  // Once the bands are stacked, see whether another mod's band sits above this one, and draw
+  // the band again when that changes. A drawing can't write $.state, so a module variable
+  // holds it; after a reload this hook runs again and sets it.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const hasBandAbove = e.props.rows.findIndex(row => row.plugin === 'slashpie') > 0
+    if (hasBandAbove !== isUnder) {
+      isUnder = hasBandAbove
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
+  // A click in the desktop menu (menu.tsx) picks its category.
+  on('ui.message', async ($, e, next) => {
+    const data = e.data as { pick?: unknown } | null
+    if (typeof data?.pick === 'string') await pick($, data.pick)
+    return next(e)
   }).catch(($, e, next) => next(e))
 }

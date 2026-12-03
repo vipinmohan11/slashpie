@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import type { MenuProps } from './menu'
 import { NO_EXTRAS, shelf } from './shelf'
 
 const BAND = {
@@ -102,6 +103,22 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     const ui = await $.ui.mount({ ...BAND, surface })
+    // The terminal's menu is buttons; the desktop's is drawn by menu.tsx and clicked with the pointer.
+    const menu = async () => ((await ui.find({ key: 'menu' }))?.props.props as MenuProps | undefined)
+    const canPick = async (category: string) => {
+      if (surface === 'terminal') return (await ui.find({ key: `cat-${category}` })) !== undefined
+      const shown = await menu()
+      return !!shown?.entries.some(entry => entry.category === category) && shown.current !== category
+    }
+    const pickCategory = async (category: string) => {
+      if (surface === 'terminal') return void (await ui.press({ key: `cat-${category}` }))
+      const index = (await menu())?.entries.findIndex(entry => entry.category === category) ?? -1
+      // Two names to a row; any width wide enough to tell them apart.
+      await ui.resize({ columns: 30, rows: 5, in: 'menu' })
+      const at = { x: index % 2 === 0 ? 2 : 20, y: Math.floor(index / 2) }
+      await ui.pointer({ type: 'move', ...at })
+      await ui.pointer({ type: 'up', ...at, button: 'left' })
+    }
 
     // Closed: only what this session used, and a press inserts at the cursor.
     expect(await ui.find({ key: 'skill-copy-editing' })).toBeUndefined()
@@ -114,22 +131,44 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
     // Your own category from slashpie.json opens first.
     await ui.press({ key: 'toggle' })
-    expect(await ui.find({ key: 'cat-Mine' })).toBeUndefined()
+    expect(await canPick('Mine')).toBe(false)
     expect((await ui.find({ key: 'row-my-notes' }))?.text).toContain('Notes')
     await ui.press({ key: 'ex-my-notes' })
     expect(filled.at(-1)).toBe('insert: /my-notes about <topic>')
 
-    await ui.press({ key: 'cat-Writing' })
+    await pickCategory('Writing')
+    if (surface === 'desktop') {
+      // Under the pointer a name brightens; the others stay dim, the picked one orange.
+      type Node = { type?: string; props?: Record<string, unknown>; children?: unknown[] }
+      const textOf = (node: Node, name: string): Node | undefined =>
+        node.type === 'Text' && node.children?.[0] === name
+          ? node
+          : (node.children ?? []).map(child => (typeof child === 'object' && child ? textOf(child as Node, name) : undefined)).find(Boolean)
+      const look = async (name: string) => textOf((await ui.drawn({ in: 'menu' })) as Node, name)?.props
+      expect(await look('Writing')).toMatchObject({ bold: true, color: 'claude' })
+      await ui.pointer({ type: 'move', x: 20, y: 0 })
+      expect(await look('Build')).toMatchObject({ dimColor: false })
+      expect(await look('Mine')).toMatchObject({ dimColor: true })
+      await ui.pointer({ type: 'leave', x: 20, y: 0 })
+      expect(await look('Build')).toMatchObject({ dimColor: true })
+    }
     expect(await ui.find({ key: 'skill-superpowers:brainstorming' })).toBeUndefined()
     await ui.press({ key: 'skill-copy-editing' })
     expect(filled).toHaveLength(3)
+    // '?' shows the help text and hides it again.
+    expect(await ui.find({ type: 'Text', text: /slashpie-describe/ })).toBeUndefined()
+    await ui.press({ key: 'help' })
+    expect(await ui.find({ type: 'Text', text: /slashpie-describe/ })).toBeDefined()
+    await ui.press({ key: 'help' })
+    expect(await ui.find({ type: 'Text', text: /slashpie-describe/ })).toBeUndefined()
     // Opening shows details at once; 'size' switches to names and back.
+    expect((await ui.find({ key: 'size' }))?.props.label).toBe('Compact')
     expect(await ui.find({ key: 'row-copy-editing' })).toBeDefined()
     await ui.press({ key: 'size' })
     expect(await ui.find({ key: 'row-copy-editing' })).toBeUndefined()
     // Times used show in brackets in both views; the selected category is text, not a button.
     expect((await ui.find({ key: 'cell-copy-editing' }))?.text).toContain('(13×)')
-    expect(await ui.find({ key: 'cat-Writing' })).toBeUndefined()
+    expect(await canPick('Writing')).toBe(false)
     await ui.press({ key: 'size' })
     expect((await ui.find({ key: 'row-copy-editing' }))?.text).toContain('13×')
     expect((await ui.find({ key: 'dot-copy-editing' }))?.text).toContain('●')
@@ -144,7 +183,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await $.tool.call({ tool: 'Skill', skill: 'humanizer' })
     expect((await ui.find({ key: 'dot-humanizer' }))?.text).toContain('●')
 
-    await ui.press({ key: 'cat-Plan' })
+    await pickCategory('Plan')
     expect((await ui.find({ key: 'row-superpowers:brainstorming' }))?.text).toContain('4×')
 
     // Try pastes the command and its sample prompt at the cursor.
@@ -152,17 +191,86 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(filled.at(-1)).toBe('insert: /superpowers:brainstorming ideas for a new video series about AI tools')
 
     // Every row of a category is drawn; the desktop scrolls a tall band itself.
-    expect(await ui.find({ key: 'cat-Files' })).toBeDefined()
-    await ui.press({ key: 'cat-YouTube' })
+    expect(await canPick('Files')).toBe(true)
+    await pickCategory('YouTube')
     expect(await ui.find({ key: 'row-vidiq:extra-0' })).toBeDefined()
     expect(await ui.find({ key: 'row-vidiq:extra-99' })).toBeDefined()
-    await ui.press({ key: 'cat-Plan' })
+    await pickCategory('Plan')
 
     await ui.press({ key: 'close' })
     expect(await ui.find({ key: 'row-superpowers:brainstorming' })).toBeUndefined()
     await ui.unmount()
   })
 }
+
+test('cuts long menu names and adds name columns on a wide screen', async ($, on) => {
+  mock.env(on, { USERPROFILE: 'C:/u' })
+  mock.store(on)
+  mock.clock(on)
+  on('command.list', () => ({ value: [{ name: 'my-notes', description: 'x', source: 'user' }, { name: 'other-one', description: 'x', source: 'user' }] }))
+  on('fs.read', (_, e) => ({ value: e.path.endsWith('slashpie.json') ? '{"categories":{"My automations":["my-notes"],"Ten chars!":["other-one"]}}' : '{}' }))
+  on('session.messages', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const [bodyColumns, width] of [[70, '50%'], [120, '33%'], [200, '25%']] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop', props: { ...BAND.props, bodyColumns } })
+    if (!(await ui.find({ key: 'menu' }))) await ui.press({ key: 'toggle' })
+    const { entries } = (await ui.find({ key: 'menu' }))?.props.props as MenuProps
+    // Longer than 10 characters: 8 and "..". Ten fit as they are.
+    expect(entries.map(entry => entry.name)).toEqual(['My autom..', 'Ten chars!'])
+    if (bodyColumns === 70) await ui.press({ key: 'size' })
+    expect((await ui.find({ key: 'cell-my-notes' }))?.props.width).toBe(width)
+    await ui.unmount()
+  }
+})
+
+test('a line above the band shows only under another band', async ($, on) => {
+  mock.env(on, { USERPROFILE: 'C:/u' })
+  mock.store(on)
+  mock.clock(on)
+  on('command.list', () => ({ value: [{ name: 'my-notes', description: 'x', source: 'user' }] }))
+  on('fs.read', () => ({ value: '{}' }))
+  on('session.messages', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  const redraws: string[] = []
+  on('ui.invalidate', (_, e) => {
+    redraws.push(e.event)
+    return { value: undefined }
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const stack = async (plugins: string[]) => {
+    const tree = { type: 'Box', props: {}, children: [] }
+    const list = await $.ui.mount({
+      plugin: 'slashpie',
+      component: 'AbovePromptList',
+      requestId: 'above-prompt-list',
+      surface: 'desktop',
+      props: { ...BAND.props, rows: plugins.map(plugin => ({ plugin, tree })) },
+    } as never)
+    await list.unmount()
+  }
+
+  // The top band, open: no line.
+  await stack(['slashpie', 'other'])
+  expect(redraws).toEqual([])
+  await ui.press({ key: 'toggle' })
+  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+  // Under another band it asks to be drawn again, and the next drawing has the line above.
+  // (The redraw is stood in for: the kit would stack only the rows it drew.)
+  await stack(['other', 'slashpie'])
+  expect(redraws).toEqual(['ui.render'])
+  await ui.press({ key: 'size' })
+  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(1)
+  // Back on top: one more redraw, and the line above goes.
+  await stack(['slashpie', 'other'])
+  expect(redraws).toHaveLength(2)
+  await ui.press({ key: 'size' })
+  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+  await ui.unmount()
+})
 
 test('a slashpie.json of the wrong shape is reported and ignored', async ($, on) => {
   const statuses: string[] = []

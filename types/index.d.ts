@@ -20,6 +20,7 @@ declare module 'claude-code' {
       view: View
       cat: string
       extras: Extras
+      help: boolean
     }
   }
 }
