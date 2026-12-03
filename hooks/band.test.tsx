@@ -173,6 +173,13 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ key: 'row-copy-editing' })).toBeUndefined()
     // Times used show in brackets in both views; the selected category is text, not a button.
     expect((await ui.find({ key: 'cell-copy-editing' }))?.text).toContain('(13×)')
+    // The dot has its own slot, as wide for a skill that did not run, so names line up.
+    const ran = await ui.find({ key: 'mark-copy-editing' })
+    const idle = await ui.find({ key: 'mark-humanizer' })
+    expect(ran?.text).toContain('●')
+    expect(idle?.text ?? '').not.toContain('●')
+    expect(idle?.props.width).toBe(ran?.props.width)
+    expect((await ui.find({ key: 'skill-copy-editing' }))?.text).not.toContain('●')
     expect(await canPick('Writing')).toBe(false)
     await ui.press({ key: 'size' })
     expect((await ui.find({ key: 'row-copy-editing' }))?.text).toContain('13×')

@@ -145,11 +145,20 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
 
   // More name columns on a wide screen: two to four, by the room beside the menu.
   const perRow = Math.min(4, Math.max(2, Math.floor((columns - menuWidth) / NAMES_COLUMN)))
+  // Every name has a slot for its dot, used or not, so names line up. A name is cut to what its
+  // cell holds beside the slot, the times used and a gap, so it can't run into the next column.
+  // A desktop button brings its own inset, so its slot is narrower.
+  const share = Math.floor(100 / perRow)
+  const cellWidth = Math.floor(((columns - menuWidth - 2) * share) / 100)
+  const slot = isDesktop ? 1 : 2
   const names = (
     <Box flexDirection="row" flexWrap="wrap" rowGap="xs">
       {shelf.rows.map(s => (
-        <Box key={`cell-${s.name}`} flexDirection="row" alignItems="center" width={`${Math.floor(100 / perRow)}%`}>
-          {skillButton(s.name, `skill-${s.name}`, true)}
+        <Box key={`cell-${s.name}`} flexDirection="row" alignItems="center" width={`${share}%`} paddingRight={2} minWidth={0}>
+          <Box key={`mark-${s.name}`} width={slot} flexShrink={0}>
+            {isActive(s.name) && <Text color="claude">●</Text>}
+          </Box>
+          {skillButton(s.name, `skill-${s.name}`, false, Math.max(8, cellWidth - 4 - timesWidth(s.name)))}
           {times(s.name)}
         </Box>
       ))}
