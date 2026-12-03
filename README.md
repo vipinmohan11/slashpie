@@ -2,18 +2,33 @@
 
 Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter.
 
-![Closed: the skills run this session, above the prompt](docs/closed.png)
+![slashpie open above the prompt, with the Build category selected](docs/detailed.png)
 
-![Open, detailed: times used, Try, a description and a dot for each skill](docs/detailed.png)
+## The band
 
-![Open, compact: names only, in columns](docs/compact.png)
+### Closed
 
-- **Closed**, the band is one line: the skills you ran this session, each with an orange dot.
-- **Open**, a category menu on the left shows how many skills each category holds. On the right is the selected category, in one of two views:
-  - **Detailed:** each skill's name, times used, a **Try** button, a description of up to 80 characters, and a dot if it ran this session. **Try** fills in the command with a ready example prompt.
-  - **Compact:** just the skill names, in two to four columns by the room available.
-- In each category your three most used skills come first, then the rest from A to Z.
-- It works in the terminal and the desktop app, and sits alongside other mods' bands.
+One line: the skills you ran this session, each with an orange dot.
+
+![Closed band listing the skills run this session](docs/closed.png)
+
+### Open
+
+A category menu on the left shows how many skills each category holds. On the right is the selected category. Your three most used skills come first, then the rest from A to Z.
+
+**Detailed** (shown above): each skill's name, times used, a **Try** button, a description of up to 80 characters, and a dot if it ran this session.
+
+**Compact:** just the skill names, in two to four columns by the room available.
+
+![Compact view: skill names in columns](docs/compact.png)
+
+### Try and help
+
+**Try** fills in the command with a ready example prompt. The **?** button explains the band. `/slashpie-describe` writes descriptions and examples for your own skills; `/slashpie-describe 60` keeps each description within 60 characters.
+
+![Help text showing, and an example command filled into the prompt](docs/help.png)
+
+It works in the terminal and the desktop app, and sits alongside other mods' bands.
 
 ## Install
 
