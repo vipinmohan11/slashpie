@@ -78,7 +78,15 @@ for (const surface of ['terminal', 'desktop'] as const) {
       if (e.path.endsWith('slashpie.json')) return { value: JSON.stringify(extras) }
       return { value: JSON.stringify({ skillUsage: { 'copy-editing': { usageCount: 13 }, brainstorming: { usageCount: 1 }, 'superpowers:brainstorming': { usageCount: 3 } } }) }
     })
-    on('session.messages', () => ({ value: [{ role: 'assistant', text: '', toolUses: [{ tool_use_id: 't', tool: 'Skill', input: { skill: 'copy-editing' } }] }] }))
+    on('session.messages', () => ({
+      value: [
+        { role: 'assistant', text: '', toolUses: [{ tool_use_id: 't', tool: 'Skill', input: { skill: 'copy-editing' } }] },
+        // Typed commands count; a command only mentioned, or after other text, does not.
+        { role: 'user', text: '<command-message>pdf</command-message>\n<command-name>/pdf</command-name>', toolUses: [] },
+        { role: 'user', text: 'try <command-name>/research</command-name>', toolUses: [] },
+        { role: 'assistant', text: '<command-name>/tdd</command-name>', toolUses: [] },
+      ],
+    }))
     on('prompt.read', () => ({ value: { text: 'use now', cursor: 3 } }))
     on('prompt.fill', (_, e) => {
       filled.push(`${e.mode}:${e.text}`)
@@ -95,6 +103,9 @@ for (const surface of ['terminal', 'desktop'] as const) {
     // Closed: only what this session used, and a press inserts at the cursor.
     expect(await ui.find({ key: 'skill-copy-editing' })).toBeUndefined()
     expect(await ui.find({ key: 'quick-humanizer' })).toBeUndefined()
+    expect(await ui.find({ key: 'quick-pdf' })).toBeDefined()
+    expect(await ui.find({ key: 'quick-research' })).toBeUndefined()
+    expect(await ui.find({ key: 'quick-tdd' })).toBeUndefined()
     await ui.press({ key: 'quick-copy-editing' })
     expect(filled).toEqual(['insert: /copy-editing'])
 
