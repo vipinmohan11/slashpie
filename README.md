@@ -1,6 +1,6 @@
 # slashpie
 
-Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter.
+Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter. It works in the terminal and the desktop app, alongside other mods' bands.
 
 ![slashpie open above the prompt, with the Build category selected](docs/detailed.png)
 
@@ -8,27 +8,23 @@ Your Claude Code skills in a band above the prompt. Click a skill and its slash 
 
 ### Closed
 
-One line: the skills you ran this session, each with an orange dot.
+Closed, the band lists the skills you ran this session, each with an orange dot.
 
 ![Closed band listing the skills run this session](docs/closed.png)
 
 ### Open
 
-A category menu on the left shows how many skills each category holds. On the right is the selected category. Your three most used skills come first, then the rest from A to Z.
+Open the band and a menu on the left shows each category with its number of skills. The selected category's skills are on the right, your three most used first and the rest from A to Z.
 
-**Detailed** (shown above): each skill's name, times used, a **Try** button, a description of up to 80 characters, and a dot if it ran this session.
-
-**Compact:** just the skill names, in two to four columns by the room available.
+The detailed view, shown at the top of this page, gives each skill's name, times used, a Try button, a description of up to 80 characters, and a dot if it ran this session. The compact view shows only the names, in two to four columns depending on the width.
 
 ![Compact view: skill names in columns](docs/compact.png)
 
 ### Try and help
 
-**Try** fills in the command with a ready example prompt. The **?** button explains the band. `/slashpie-describe` writes descriptions and examples for your own skills; `/slashpie-describe 60` keeps each description within 60 characters.
+Try fills in the command with an example prompt, and the ? button explains the band. To get descriptions and examples for your own skills, run `/slashpie-describe`. Add a number, as in `/slashpie-describe 60`, to cap each description at that many characters.
 
 ![Help text showing, and an example command filled into the prompt](docs/help.png)
-
-It works in the terminal and the desktop app, and sits alongside other mods' bands.
 
 ## Install
 
@@ -41,7 +37,7 @@ Then run `/reload-plugins` in Claude Code, or start a new session.
 
 ## Add your own categories
 
-Skills slashpie doesn't know go into a category by their plugin, or into **Other**. To add your own categories, descriptions and examples, create `slashpie.json` in your Claude config folder. That is `~/.claude/`, or `$CLAUDE_CONFIG_DIR` if you set it.
+Skills slashpie doesn't know go into a category by their plugin, or into Other. To add your own categories, descriptions and examples, create `slashpie.json` in your Claude config folder. That is `~/.claude/`, or `$CLAUDE_CONFIG_DIR` if you set it.
 
 ```json
 {
@@ -54,15 +50,13 @@ Skills slashpie doesn't know go into a category by their plugin, or into **Other
 
 - `categories`: your categories, shown first in the menu. A skill named here leaves its built-in category.
 - `prefixes`: name starts left out of titles, so `my-notes` reads "Notes".
-- `descriptions` and `examples`: these replace the built-in ones for the skills you name. An empty example hides **Try**.
+- `descriptions` and `examples`: these replace the built-in ones for the skills you name. An empty example hides Try.
 
 Every field is optional. slashpie reads the file again whenever you open the band. If the file is broken, the status line says so and the band carries on without it. [`slashpie.example.json`](slashpie.example.json) has a copy of the example above.
 
-## How it knows
+## Where the information comes from
 
-- **Skills:** the commands Claude Code lists from your own skills and your plugins, plus the built-in `anthropic-skills`.
-- **Times used:** Claude Code's own count in `.claude.json`.
-- **Ran this session:** skills Claude ran, and slash commands you typed, in this conversation. These are also found when you resume a session.
+The skill list is the commands Claude Code lists from your own skills and your plugins, plus the built-in `anthropic-skills`. Times used is Claude Code's own count in `.claude.json`. A skill ran this session if Claude ran it, or you typed its slash command, in this conversation. slashpie also finds these when you resume a session.
 
 The built-in categories, descriptions and examples live in [`hooks/catalog.ts`](hooks/catalog.ts). Pull requests for skills it doesn't cover are welcome.
 
