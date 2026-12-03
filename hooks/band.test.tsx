@@ -124,6 +124,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ key: 'skill-copy-editing' })).toBeUndefined()
     expect(await ui.find({ key: 'quick-humanizer' })).toBeUndefined()
     expect(await ui.find({ key: 'quick-pdf' })).toBeDefined()
+    // The tags sit in their own wrapping column, beside the toggle and not under it.
+    const beside = await ui.find({ key: 'beside' })
+    expect(beside?.props.flexWrap).toBe('wrap')
+    expect(beside?.text).toContain('Pdf')
+    expect(beside?.text).not.toContain('Skills')
     expect(await ui.find({ key: 'quick-research' })).toBeUndefined()
     expect(await ui.find({ key: 'quick-tdd' })).toBeUndefined()
     await ui.press({ key: 'quick-copy-editing' })

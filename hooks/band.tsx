@@ -59,30 +59,36 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
     )
   const timesWidth = (name: string) => (uses(name) > 0 ? ` (${uses(name)}×)`.length : 0)
 
+  // Two columns: the toggle stays on the left, and everything else wraps beside it, so a second
+  // row of skill tags lines up under the first and never under the toggle.
   const header = (
-    <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="md">
-      <Button key="toggle" plain onPress={() => act.show(isOpen ? 'closed' : 'full')}>
-        <Text dimColor>{isOpen ? '▾' : '▸'} </Text>
-        <Text weight="semibold">Skills</Text>
-      </Button>
-      {!isOpen && shelf.active.map(s => skillButton(s.name, `quick-${s.name}`, true))}
-      {isOpen && shelf.active.length > 0 && (
-        <Text size="caption" dimColor tabular>
-          <Text color="claude">●</Text> {shelf.active.length} active
-        </Text>
-      )}
-      <Box flexGrow={1} />
-      {isOpen && (
-        <Box flexDirection="row" alignItems="center" columnGap="sm">
-          <Button key="size" plain label={view === 'full' ? 'Compact' : 'Detailed'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
-          <Button key="help" plain dimColor label="Help" onPress={() => act.help()}>
-            ?
-          </Button>
-          <Button key="close" role="dismiss" plain dimColor label="Close" onPress={() => act.show('closed')}>
-            ✕
-          </Button>
-        </Box>
-      )}
+    <Box flexDirection="row" alignItems="flex-start" columnGap="md">
+      <Box flexShrink={0}>
+        <Button key="toggle" plain onPress={() => act.show(isOpen ? 'closed' : 'full')}>
+          <Text dimColor>{isOpen ? '▾' : '▸'} </Text>
+          <Text weight="semibold">Skills</Text>
+        </Button>
+      </Box>
+      <Box key="beside" flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="md" flexGrow={1} flexShrink={1} minWidth={0}>
+        {!isOpen && shelf.active.map(s => skillButton(s.name, `quick-${s.name}`, true))}
+        {isOpen && shelf.active.length > 0 && (
+          <Text size="caption" dimColor tabular>
+            <Text color="claude">●</Text> {shelf.active.length} active
+          </Text>
+        )}
+        <Box flexGrow={1} />
+        {isOpen && (
+          <Box flexDirection="row" alignItems="center" columnGap="sm">
+            <Button key="size" plain label={view === 'full' ? 'Compact' : 'Detailed'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
+            <Button key="help" plain dimColor label="Help" onPress={() => act.help()}>
+              ?
+            </Button>
+            <Button key="close" role="dismiss" plain dimColor label="Close" onPress={() => act.show('closed')}>
+              ✕
+            </Button>
+          </Box>
+        )}
+      </Box>
     </Box>
   )
 
