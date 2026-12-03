@@ -1,0 +1,1 @@
+{ "name": "slashpie", "version": "0.1.0", "description": "Your skills in a band above the prompt: click to put a command where your cursor is, with use counts and what ran this session", "license": "MIT", "types": "./types/index.d.ts" }

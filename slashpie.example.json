@@ -1,0 +1,6 @@
+{
+  "categories": { "Mine": ["my-notes", "my-deploy"] },
+  "prefixes": ["my-"],
+  "descriptions": { "my-notes": "Save a note to my notes folder" },
+  "examples": { "my-notes": "about <topic>" }
+}

@@ -1,0 +1,4 @@
+# Your own catalog belongs in your Claude config folder, not here.
+slashpie.json
+node_modules/
+.DS_Store
