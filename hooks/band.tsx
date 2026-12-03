@@ -23,7 +23,7 @@ const ROW = 1
 // Widest skill name in the details, in cells; a longer one is cut short.
 const NAME = 24
 const HELP =
-  'Click a skill to put its command at your cursor. Try adds an example. ● means it ran this session. Add your own categories in slashpie.json; /slashpie-describe writes the descriptions.'
+  'Click a skill to put its command at your cursor. Try adds an example. ● means it ran this session. Add your own categories in slashpie.json; /slashpie:slashpie-describe writes the descriptions.'
 const HAIRLINE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="1" preserveAspectRatio="none"><rect width="4000" height="1" fill="#8A8580" fill-opacity="0.35"/></svg>'
 

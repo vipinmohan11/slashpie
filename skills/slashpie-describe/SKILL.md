@@ -1,7 +1,8 @@
 ---
 name: slashpie-describe
-description: Write short descriptions, Try examples and categories for the skills shown in the slashpie band, and save them to slashpie.json. Use when the user runs /slashpie-describe, optionally with a length such as /slashpie-describe 60.
+description: Write short descriptions, Try examples and categories for the skills shown in the slashpie band, and save them to slashpie.json. Use when the user runs /slashpie:slashpie-describe, optionally with a length such as /slashpie:slashpie-describe 60.
 argument-hint: "[max characters, default 80]"
+disable-model-invocation: true
 ---
 
 # Describe skills for slashpie

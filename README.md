@@ -1,6 +1,12 @@
 # slashpie
 
-Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter. It works in the terminal and the desktop app, alongside other mods' bands.
+Your Claude Code skills in a band above the prompt. Click a skill and its slash command lands where your text cursor is. Nothing is sent until you press Enter.
+
+slashpie is a Claude Code mod, so it needs a version of Claude Code that runs plugin hooks modules. It does not work in regular Claude chat. This is an early release:
+
+- Checked by eye in the Claude desktop app's Code tab on Windows, with Claude Code 2.1.334.
+- The terminal view passes the automated tests but has not been checked by eye.
+- Not tested on macOS or Linux.
 
 ![slashpie open above the prompt, with the Build category selected](docs/detailed.png)
 
@@ -22,7 +28,7 @@ The detailed view, shown at the top of this page, gives each skill's name, times
 
 ### Try and help
 
-Try fills in the command with an example prompt, and the ? button explains the band. To get descriptions and examples for your own skills, run `/slashpie-describe`. Add a number, as in `/slashpie-describe 60`, to cap each description at that many characters.
+Try fills in the command with an example prompt, and the ? button explains the band. To get descriptions and examples for your own skills, run `/slashpie:slashpie-describe`. Add a number, as in `/slashpie:slashpie-describe 60`, to cap each description at that many characters. Claude does not run it on its own.
 
 ![Help text showing, and an example command filled into the prompt](docs/help.png)
 
@@ -59,6 +65,19 @@ Every field is optional. slashpie reads the file again whenever you open the ban
 The skill list is the commands Claude Code lists from your own skills and your plugins, plus the built-in `anthropic-skills`. Times used is Claude Code's own count in `.claude.json`. A skill ran this session if Claude ran it, or you typed its slash command, in this conversation. slashpie also finds these when you resume a session.
 
 The built-in categories, descriptions and examples live in [`hooks/catalog.ts`](hooks/catalog.ts). Pull requests for skills it doesn't cover are welcome.
+
+## Privacy
+
+slashpie makes no network calls and sends no telemetry. On your computer it reads:
+
+- `.claude.json`, using only the skill usage counts in it
+- the current session's messages, to see which skills ran
+- your `slashpie.json`
+- the list of installed commands
+- the text in the prompt box when you click a skill, to space the command correctly
+- the `CLAUDE_CONFIG_DIR`, `USERPROFILE` and `HOME` environment variables, to find those files
+
+It saves only the band's view and selected category. `/slashpie:slashpie-describe` is separate: when you run it, Claude reads your skill list and writes `slashpie.json`, like any other request you send.
 
 ## Develop
 
