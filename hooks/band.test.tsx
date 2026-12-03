@@ -33,6 +33,9 @@ test('orders categories and skills', () => {
   expect(s.about(skill('my-notes'))).toBe('Keep notes')
   expect(s.example(skill('my-notes'))).toBe('about <topic>')
   expect(s.example(skill('odd:thing'))).toBe('')
+  // A name that is also a JavaScript built-in gets its own description, not a function.
+  expect(s.about(skill('constructor', 'Builds things'))).toBe('Builds things')
+  expect(s.example(skill('toString'))).toBe('')
 })
 
 test('counts a skill by its short name only when that name is its own', () => {

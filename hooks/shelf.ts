@@ -13,6 +13,9 @@ const TOP = 3
 const shortName = (name: string) => name.slice(name.lastIndexOf(':') + 1)
 const pluginOf = (name: string) => (name.includes(':') ? name.slice(0, name.indexOf(':')) : '')
 
+// A map's own entry only, so a skill named "constructor" or "toString" gets no built-in function.
+const ownEntry = (map: Record<string, string>, key: string) => (Object.hasOwn(map, key) ? map[key] : undefined)
+
 const tally = (keys: string[]) => {
   const seen = new Map<string, number>()
   for (const key of keys) seen.set(key, (seen.get(key) ?? 0) + 1)
@@ -81,11 +84,11 @@ export function shelf({ skills, counts, used, cat, extras }: ShelfInput): Shelf 
   const isActive = (name: string) => namesOf(name).some(n => ran.has(n))
 
   const about = (skill: Skill) => {
-    const text = descriptions[shortName(skill.name)] ?? skill.description.replace(/\s+/g, ' ').trim()
+    const text = ownEntry(descriptions, shortName(skill.name)) ?? skill.description.replace(/\s+/g, ' ').trim()
     // Too long: cut at the last whole word that fits, then the ellipsis.
     return text.length <= LONGEST ? text : `${text.slice(0, LONGEST - 1).replace(/[\s,;:.]+\S*$/, '')}…`
   }
-  const example = (skill: Skill) => examples[shortName(skill.name)] ?? ''
+  const example = (skill: Skill) => ownEntry(examples, shortName(skill.name)) ?? ''
 
   const shown = categories.find(([category]) => category === cat) ?? categories[0]
   const list = shown?.[1] ?? []

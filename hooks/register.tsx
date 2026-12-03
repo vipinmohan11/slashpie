@@ -48,9 +48,13 @@ async function readCounts($: EngineInterface, path: string): Promise<Record<stri
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.every(t => typeof t === 'string')
 
-// No file adds nothing. A file of the wrong shape throws, so the last good one stays.
+// No file adds nothing. A file that can't be read, or has the wrong shape, throws, so the status
+// line says so and the last good one stays.
 async function readExtras($: EngineInterface, path: string): Promise<Extras> {
-  const text = await $.fs.read(path).catch(() => undefined)
+  const text = await $.fs.read(path).catch((err: Error) => {
+    if (/ failed: ENOENT$/.test(err.message)) return undefined
+    throw err
+  })
   if (text === undefined) return NO_EXTRAS
   const raw: unknown = JSON.parse(text)
   if (!isObject(raw)) throw new Error('slashpie.json is not an object')

@@ -12,7 +12,7 @@ Your Claude Code skills in a band above the prompt. Click a skill and its slash 
 ## Install
 
 ```sh
-claude plugin marketplace add <owner>/slashpie
+claude plugin marketplace add vipinmohan11/slashpie
 claude plugin install slashpie@slashpie
 ```
 
