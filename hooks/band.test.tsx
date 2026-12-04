@@ -269,18 +269,18 @@ test('a line above the band shows only under another band', async ($, on) => {
   await stack(['slashpie', 'other'])
   expect(redraws).toEqual([])
   await ui.press({ key: 'toggle' })
-  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+  expect((await ui.findAll({ type: 'Svg' })).filter(svg => svg.props.alt === 'divider')).toHaveLength(0)
   // Under another band it asks to be drawn again, and the next drawing has the line above.
   // (The redraw is stood in for: the kit would stack only the rows it drew.)
   await stack(['other', 'slashpie'])
   expect(redraws).toEqual(['ui.render'])
   await ui.press({ key: 'size' })
-  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(1)
+  expect((await ui.findAll({ type: 'Svg' })).filter(svg => svg.props.alt === 'divider')).toHaveLength(1)
   // Back on top: one more redraw, and the line above goes.
   await stack(['slashpie', 'other'])
   expect(redraws).toHaveLength(2)
   await ui.press({ key: 'size' })
-  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+  expect((await ui.findAll({ type: 'Svg' })).filter(svg => svg.props.alt === 'divider')).toHaveLength(0)
   await ui.unmount()
 })
 
@@ -305,3 +305,76 @@ test('a slashpie.json of the wrong shape is reported and ignored', async ($, on)
   expect((await ui.find({ key: 'row-my-notes' }))?.text).toContain('My notes')
   await ui.unmount()
 })
+
+test('search ranks by name, root, word start and one typo', () => {
+  const s = (query: string, skills: ReturnType<typeof skill>[]) =>
+    shelf({ skills, counts: { 'b:plan-ahead': 4 }, used: [], cat: '', extras: NO_EXTRAS, query }).hits?.map(h => h.name)
+  const skills = [
+    skill('marketing-plan', 'Draft a marketing strategy for a launch'),
+    skill('strategy', 'Think through choices'),
+    skill('a:plan-ahead', 'Make strategic plans with a team'),
+    skill('b:plan-ahead', 'Make strategic plans with a team'),
+    skill('pdf', 'Read and fill PDF forms'),
+  ]
+  // The name first, then the same word, then its root; a tie goes to the more used.
+  expect(s('strategy', skills)).toEqual(['strategy', 'marketing-plan', 'b:plan-ahead', 'a:plan-ahead'])
+  // Half typed, a typo, more than one word, no match, nothing typed.
+  expect(s('strat', skills)?.[0]).toBe('strategy')
+  expect(s('stratgy', skills)?.[0]).toBe('strategy')
+  expect(s('marketing strategy', skills)).toEqual(['marketing-plan'])
+  expect(s('kubernetes', skills)).toEqual([])
+  expect(s('  ', skills)).toBeUndefined()
+  // A built-in category counts: copy-editing is in Writing.
+  expect(s('writing', [skill('copy-editing'), skill('pdf')])).toEqual(['copy-editing'])
+})
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`the lens searches in every view on ${surface}`, async ($, on) => {
+    mock.env(on, { USERPROFILE: 'C:/u' })
+    mock.store(on)
+    mock.clock(on)
+    on('command.list', () => ({
+      value: [
+        { name: 'copy-editing', description: 'Edit marketing copy', source: 'user' },
+        { name: 'brainstorming', description: 'Explore a strategy before you build', source: 'user' },
+        ...FILLER,
+      ],
+    }))
+    on('fs.read', () => ({ value: '{}' }))
+    on('session.messages', () => ({ value: [] }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    await $.session.start({ cwd: '/', surface, isInteractive: true })
+    const ui = await $.ui.mount({ ...BAND, surface })
+
+    // Closed, the lens is there and opens the band with the field.
+    expect(await ui.find({ key: 'lens-field' })).toBeUndefined()
+    await ui.press({ key: 'lens' })
+    expect(await ui.find({ key: 'lens-field' })).toBeDefined()
+    expect(await ui.find({ key: 'size' })).toBeDefined()
+    // Right of ? and left of ✕.
+    const controls = (await ui.findAll({ type: 'Button' })).map(b => b.props.key).filter(k => ['size', 'help', 'lens', 'close'].includes(k as string))
+    expect(controls).toEqual(['size', 'help', 'lens', 'close'])
+
+    // Detailed: the matches, best first, from every category.
+    await $.ui.input({ plugin: 'slashpie', key: 'lens-field', text: 'strategy', kind: 'change' })
+    expect(await ui.find({ key: 'row-brainstorming' })).toBeDefined()
+    expect(await ui.find({ key: 'row-copy-editing' })).toBeUndefined()
+    expect((await ui.find({ key: 'found' }))?.text).toBe('1 skill')
+
+    // Compact and with help, the same.
+    await ui.press({ key: 'size' })
+    await ui.press({ key: 'help' })
+    expect(await ui.find({ key: 'cell-brainstorming' })).toBeDefined()
+    expect(await ui.find({ key: 'lens-field' })).toBeDefined()
+
+    // Nothing covers it.
+    await $.ui.input({ plugin: 'slashpie', key: 'lens-field', text: 'kubernetes', kind: 'change' })
+    expect((await ui.find({ key: 'none' }))?.text).toContain('No installed skill covers “kubernetes”')
+
+    // Pressed again, the lens shuts and the category is back.
+    await ui.press({ key: 'lens' })
+    expect(await ui.find({ key: 'lens-field' })).toBeUndefined()
+    expect(await ui.find({ key: 'none' })).toBeUndefined()
+    expect(await ui.find({ key: 'cell-brainstorming' })).toBeDefined()
+  })
+}

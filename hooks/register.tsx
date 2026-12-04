@@ -18,6 +18,8 @@ const cat = atom({ plugin: 'slashpie', key: 'cat' } as const, '')
 const extras = atom({ plugin: 'slashpie', key: 'extras' } as const, NO_EXTRAS)
 // Whether the help text is showing.
 const help = atom({ plugin: 'slashpie', key: 'help' } as const, false)
+// What is typed in the search lens; null while the lens is shut.
+const lens = atom({ plugin: 'slashpie', key: 'lens' } as const, null as string | null)
 
 const isView = (v: unknown): v is View => v === 'closed' || v === 'list' || v === 'full'
 
@@ -140,7 +142,18 @@ async function show($: EngineInterface, next: View) {
 
 async function pick($: EngineInterface, category: string) {
   await update($, cat, () => category)
+  // Picking a category ends a search.
+  await update($, lens, text => (text === null ? null : ''))
   await $.store.set('cat', category)
+}
+
+// The lens opens on the band, opening the band too if it is closed; pressed again, it shuts.
+// Opened, it takes the keys, so the next key typed goes into the search.
+async function openLens($: EngineInterface, requestId: string) {
+  const isShut = (await read($, lens)) === null || (await read($, view)) === 'closed'
+  if (isShut && (await read($, view)) === 'closed') await show($, 'full')
+  await update($, lens, () => (isShut ? '' : null))
+  if (isShut) await $.ui.focus({ requestId, key: 'lens-field' }).catch(() => undefined)
 }
 
 export const register: Register = on => {
@@ -196,13 +209,16 @@ export const register: Register = on => {
       used: await read($, used),
       cat: await read($, cat),
       extras: await read($, extras),
+      query: (await read($, lens)) ?? '',
     })
     const drawn = band(ui, model, await read($, view), {
       fill: (name, example) => fill($, name, example),
       show: wanted => show($, wanted),
       pick: category => pick($, category),
       help: () => update($, help, shown => !shown),
-    }, { isDesktop: e.surface === 'desktop', isUnder, isHelp: await read($, help), columns: e.props.bodyColumns })
+      lens: () => openLens($, e.requestId),
+      search: text => update($, lens, () => text),
+    }, { isDesktop: e.surface === 'desktop', isUnder, isHelp: await read($, help), columns: e.props.bodyColumns, lens: (await read($, lens)) ?? undefined })
     return below ? <ui.Box flexDirection="column">{drawn}{below}</ui.Box> : drawn
   }).catch(($, e, next) => next(e))
 

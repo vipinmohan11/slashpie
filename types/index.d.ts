@@ -21,6 +21,7 @@ declare module 'claude-code' {
       cat: string
       extras: Extras
       help: boolean
+      lens: string | null
     }
   }
 }

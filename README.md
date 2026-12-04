@@ -26,6 +26,10 @@ The detailed view, shown at the top of this page, gives each skill's name, times
 
 ![Compact view: skill names in columns](docs/compact.png)
 
+### Search
+
+The ⌕ lens at the top right searches every installed skill, in any view. Type a word such as `strategy` and the band lists the skills whose name, category or description covers it, best match first. It finds other forms of the word (strategic, strategies), half-typed words and one typo. If no skill covers the word, the band says so.
+
 ### Try and help
 
 Try fills in the command with an example prompt, and the ? button explains the band. To get descriptions and examples for your own skills, run `/slashpie:slashpie-describe`. Add a number, as in `/slashpie:slashpie-describe 60`, to cap each description at that many characters. Claude does not run it on its own.

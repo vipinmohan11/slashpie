@@ -1,6 +1,7 @@
 // Everything the band shows about your skills, worked out from plain data: each skill's category,
 // the order, titles, times used and what ran this session. No reading or drawing here.
 import { CATEGORIES, DESCRIPTIONS, EXAMPLES, PLUGIN_CATEGORIES, PREFIXES } from './catalog'
+import { search, type Searchable } from './search'
 import type { Extras, Skill } from '../types'
 
 export const NO_EXTRAS: Extras = { categories: {}, descriptions: {}, examples: {}, prefixes: [] }
@@ -28,6 +29,8 @@ type ShelfInput = {
   used: string[]
   cat: string
   extras: Extras
+  // What is typed in the search lens, if anything.
+  query?: string
 }
 
 export type Shelf = {
@@ -44,9 +47,14 @@ export type Shelf = {
   isActive: (name: string) => boolean
   about: (skill: Skill) => string
   example: (skill: Skill) => string
+  // The skills that match the search, best first; undefined when nothing is typed.
+  hits: Skill[] | undefined
 }
 
-export function shelf({ skills, counts, used, cat, extras }: ShelfInput): Shelf {
+// The searchable skills of the last list, kept while the list and slashpie.json stay the same.
+let searched: { skills: Skill[]; extras: Extras; list: (Searchable & { skill: Skill })[] } | undefined
+
+export function shelf({ skills, counts, used, cat, extras, query = '' }: ShelfInput): Shelf {
   const descriptions = { ...DESCRIPTIONS, ...extras.descriptions }
   const examples = { ...EXAMPLES, ...extras.examples }
   const prefixes = [...PREFIXES, ...extras.prefixes]
@@ -90,6 +98,22 @@ export function shelf({ skills, counts, used, cat, extras }: ShelfInput): Shelf 
   }
   const example = (skill: Skill) => ownEntry(examples, shortName(skill.name)) ?? ''
 
+  let hits: Skill[] | undefined
+  if (query.trim()) {
+    if (searched?.skills !== skills || searched.extras !== extras) {
+      const list = skills.map(skill => ({
+        skill,
+        name: skill.name,
+        title: title(skill.name),
+        category: categoryOf(skill.name),
+        about: ownEntry(descriptions, shortName(skill.name)) ?? '',
+        description: skill.description,
+      }))
+      searched = { skills, extras, list }
+    }
+    hits = search(query, searched.list, uses).map(entry => entry.skill)
+  }
+
   const shown = categories.find(([category]) => category === cat) ?? categories[0]
   const list = shown?.[1] ?? []
   const favourites = list.filter(s => uses(s.name) > 0).sort((a, b) => uses(b.name) - uses(a.name)).slice(0, TOP)
@@ -104,5 +128,6 @@ export function shelf({ skills, counts, used, cat, extras }: ShelfInput): Shelf 
     isActive,
     about,
     example,
+    hits,
   }
 }

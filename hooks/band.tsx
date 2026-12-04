@@ -23,7 +23,11 @@ const ROW = 1
 // Widest skill name in the details, in cells; a longer one is cut short.
 const NAME = 24
 const HELP =
-  'Click a skill to put its command at your cursor. Try adds an example. ● means it ran this session. Add your own categories in slashpie.json; /slashpie:slashpie-describe writes the descriptions.'
+  'Click a skill to put its command at your cursor. Try adds an example. ● means it ran this session. ⌕ searches every skill by name and description. Add your own categories in slashpie.json; /slashpie:slashpie-describe writes the descriptions.'
+const LENS = (color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.25"/><line x1="9.2" y1="9.2" x2="12.5" y2="12.5"/></svg>`
+// Most search results shown at once.
+const HITS = 12
 const HAIRLINE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="1" preserveAspectRatio="none"><rect width="4000" height="1" fill="#8A8580" fill-opacity="0.35"/></svg>'
 
@@ -32,16 +36,24 @@ type Actions = {
   show: (view: View) => unknown
   pick: (category: string) => unknown
   help: () => unknown
+  // Shows or hides the search lens, and takes what is typed in it.
+  lens: () => unknown
+  search: (text: string) => unknown
 }
 
-// Where it is drawn (on the desktop app, under another mod's band, how many cells wide) and
-// whether help is showing.
-type Place = { isDesktop: boolean; isUnder: boolean; isHelp: boolean; columns: number }
+// Where it is drawn (on the desktop app, under another mod's band, how many cells wide),
+// whether help is showing, and what is typed in the search lens if it is open.
+type Place = { isDesktop: boolean; isUnder: boolean; isHelp: boolean; columns: number; lens?: string }
 
-export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, { isDesktop, isUnder, isHelp, columns }: Place) {
+export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, { isDesktop, isUnder, isHelp, columns, lens }: Place) {
   const { Box, Text, Button } = ui
   const { title, uses, isActive } = shelf
   const isOpen = view !== 'closed'
+  const isSearching = isOpen && lens !== undefined
+  const hits = isSearching ? shelf.hits : undefined
+  // The skills on the right: the search results while there is a search, else the category's.
+  const rows = hits ? hits.slice(0, HITS) : shelf.rows
+  const current = hits ? '' : (shelf.current ?? '')
 
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text)
   const skillButton = (name: string, key: string, dotted: boolean, max = Infinity) => (
@@ -59,8 +71,27 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
     )
   const timesWidth = (name: string) => (uses(name) > 0 ? ` (${uses(name)}×)`.length : 0)
 
-  // Two columns: the toggle stays on the left, and everything else wraps beside it, so a second
-  // row of skill tags lines up under the first and never under the toggle.
+  // The lens. A button can't hold a picture, so on the desktop a blank button lies over a drawn
+  // magnifier the size of ? and ✕; the terminal has the ⌕ sign. Orange while searching.
+  const press = () => act.lens()
+  const lensButton =
+    isDesktop && 'Svg' in ui ? (
+      <Box key="lens-box" width={2} height={1} alignItems="center" justifyContent="center">
+        <ui.Svg alt="Search skills" width={14} height={14} source={LENS(isSearching ? '#D97757' : '#8A8580')} />
+        <Box position="absolute" top={0} left={0} width={2} height={1}>
+          <Button key="lens" plain label="Search skills" onPress={press}>
+            {'  '}
+          </Button>
+        </Box>
+      </Box>
+    ) : (
+      <Button key="lens" plain dimColor={!isSearching} label="Search skills" onPress={press}>
+        {isSearching ? <Text color="claude">⌕</Text> : '⌕'}
+      </Button>
+    )
+
+  // Three columns: the toggle on the left, the controls on the right, and between them what wraps,
+  // so a second row of skill tags lines up under the first and never under the toggle or controls.
   const header = (
     <Box flexDirection="row" alignItems="flex-start" columnGap="md">
       <Box flexShrink={0}>
@@ -76,17 +107,21 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
             <Text color="claude">●</Text> {shelf.active.length} active
           </Text>
         )}
-        <Box flexGrow={1} />
+      </Box>
+      <Box key="controls" flexDirection="row" alignItems="center" columnGap="sm" flexShrink={0}>
         {isOpen && (
-          <Box flexDirection="row" alignItems="center" columnGap="sm">
-            <Button key="size" plain label={view === 'full' ? 'Compact' : 'Detailed'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
-            <Button key="help" plain dimColor label="Help" onPress={() => act.help()}>
-              ?
-            </Button>
-            <Button key="close" role="dismiss" plain dimColor label="Close" onPress={() => act.show('closed')}>
-              ✕
-            </Button>
-          </Box>
+          <Button key="size" plain label={view === 'full' ? 'Compact' : 'Detailed'} onPress={() => act.show(view === 'full' ? 'list' : 'full')} />
+        )}
+        {isOpen && (
+          <Button key="help" plain dimColor label="Help" onPress={() => act.help()}>
+            ?
+          </Button>
+        )}
+        {lensButton}
+        {isOpen && (
+          <Button key="close" role="dismiss" plain dimColor label="Close" onPress={() => act.show('closed')}>
+            ✕
+          </Button>
         )}
       </Box>
     </Box>
@@ -104,7 +139,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
   const buttonMenu = (
     <Box flexDirection="row" flexWrap="wrap">
       {entries.map(({ category, name, count }) => {
-        const isCurrent = category === shelf.current
+        const isCurrent = category === current
         return (
           <Box key={`menu-${category}`} flexDirection="row" alignItems="center" width="50%" height={ROW} paddingX="xs">
             {isCurrent ? (
@@ -135,7 +170,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
           module="./menu.tsx"
           width="100%"
           height={Math.ceil(entries.length / 2) * ROW}
-          props={{ entries, current: shelf.current ?? '' }}
+          props={{ entries, current }}
         />
       ) : (
         buttonMenu
@@ -153,7 +188,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
   const slot = isDesktop ? 1 : 2
   const names = (
     <Box flexDirection="row" flexWrap="wrap" rowGap="xs">
-      {shelf.rows.map(s => (
+      {rows.map(s => (
         <Box key={`cell-${s.name}`} flexDirection="row" alignItems="center" width={`${share}%`} paddingRight={2} minWidth={0}>
           <Box key={`mark-${s.name}`} width={slot} flexShrink={0}>
             {isActive(s.name) && <Text color="claude">●</Text>}
@@ -181,7 +216,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
     <Box flexDirection="row" columnGap={GAP}>
       {column(
         'col-names',
-        shelf.rows.map(s =>
+        rows.map(s =>
           cell(
             `row-${s.name}`,
             <Box flexDirection="row" alignItems="center">
@@ -193,7 +228,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
       )}
       {column(
         'col-try',
-        shelf.rows.map(s =>
+        rows.map(s =>
           cell(
             `try-${s.name}`,
             shelf.example(s) && (
@@ -206,7 +241,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
       )}
       {column(
         'col-about',
-        shelf.rows.map(s =>
+        rows.map(s =>
           cell(
             `about-${s.name}`,
             <Text size="caption" dimColor wrap="truncate-end">
@@ -219,7 +254,7 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
       )}
       {column(
         'col-dots',
-        shelf.rows.map(s => cell(`dot-${s.name}`, isActive(s.name) && <Text color="claude">●</Text>)),
+        rows.map(s => cell(`dot-${s.name}`, isActive(s.name) && <Text color="claude">●</Text>)),
       )}
     </Box>
   )
@@ -235,12 +270,34 @@ export function band(ui: ElementTable, shelf: Shelf, view: View, act: Actions, {
           {HELP}
         </Text>
       )}
+      {isSearching && (
+        <Box key="search" flexDirection="row" alignItems="center" columnGap="md">
+          <Box flexGrow={1} flexShrink={1} minWidth={0}>
+            <ui.Input key="lens-field" placeholder="Search your skills, e.g. grill" value={lens} autoFocus onInput={text => act.search(text)} onSubmit={text => act.search(text)} />
+          </Box>
+          {hits && (
+            <Box key="found" flexShrink={0}>
+              <Text size="caption" dimColor tabular>
+                {hits.length === 0 ? 'No match' : hits.length > HITS ? `Top ${HITS} of ${hits.length}` : `${hits.length} ${hits.length === 1 ? 'skill' : 'skills'}`}
+              </Text>
+            </Box>
+          )}
+        </Box>
+      )}
       {isOpen && shelf.skills.length === 0 && <Text dimColor>No skills yet. Send a message to load them.</Text>}
       {isOpen && shelf.skills.length > 0 && (
         <Box flexDirection="row" alignItems="stretch" columnGap="md">
           {menu}
           <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0} rowGap="xs">
-            {view === 'full' ? details : names}
+            {hits?.length === 0 ? (
+              <Box key="none">
+                <Text dimColor>No installed skill covers “{lens?.trim()}”.</Text>
+              </Box>
+            ) : view === 'full' ? (
+              details
+            ) : (
+              names
+            )}
           </Box>
         </Box>
       )}
