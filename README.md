@@ -8,7 +8,7 @@ slashpie is a Claude Code mod, so it needs a version of Claude Code that runs pl
 - The terminal view passes the automated tests but has not been checked by eye.
 - Not tested on macOS or Linux.
 
-![slashpie open above the prompt, with the Build category selected](docs/detailed.png)
+![slashpie open above the prompt, with the Plan category selected](docs/02-detailed-view.png)
 
 ## The band
 
@@ -16,7 +16,7 @@ slashpie is a Claude Code mod, so it needs a version of Claude Code that runs pl
 
 Closed, the band lists the skills you ran this session, each with an orange dot.
 
-![Closed band listing the skills run this session](docs/closed.png)
+![Closed band listing the skill run this session](docs/01-collapsed-band.png)
 
 ### Open
 
@@ -24,17 +24,23 @@ Open the band and a menu on the left shows each category with its number of skil
 
 The detailed view, shown at the top of this page, gives each skill's name, times used, a Try button, a description of up to 80 characters, and a dot if it ran this session. The compact view shows only the names, in two to four columns depending on the width.
 
-![Compact view: skill names in columns](docs/compact.png)
+![Compact view: skill names in columns](docs/03-compact-view.png)
+
+![Clicking Grilling puts its command in the prompt](docs/04-command-inserted.png)
 
 ### Search
 
 The ⌕ lens at the top right searches every installed skill, in any view. Type a word such as `strategy` and the band lists the skills whose name, category or description covers it, best match first. It finds other forms of the word (strategic, strategies), half-typed words and one typo. If no skill covers the word, the band says so.
 
+![Search for youtu, with the matching skills listed](docs/05-search-results.png)
+
 ### Try and help
 
 Try fills in the command with an example prompt, and the ? button explains the band. To get descriptions and examples for your own skills, run `/slashpie:slashpie-describe`. Add a number, as in `/slashpie:slashpie-describe 60`, to cap each description at that many characters. Claude does not run it on its own.
 
-![Help text showing, and an example command filled into the prompt](docs/help.png)
+![Try filled an example prompt into the prompt](docs/06-try-example.png)
+
+![Help text showing above the search field](docs/07-inline-help.png)
 
 ## Install
 
